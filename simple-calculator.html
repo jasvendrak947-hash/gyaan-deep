@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#111827">
+  <title>Simple Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 18px; background: linear-gradient(145deg, #0f172a, #1e293b);
+      font-family: Arial, sans-serif; color: white;
+    }
+    .calculator {
+      width: 100%; max-width: 390px; padding: 22px; border-radius: 28px;
+      background: #111827; box-shadow: 0 18px 50px rgba(0,0,0,.4);
+    }
+    h1 { margin: 0 0 18px; text-align: center; font-size: 23px; letter-spacing: .4px; }
+    .display {
+      min-height: 112px; padding: 18px 14px; margin-bottom: 18px; border-radius: 18px;
+      background: #0b1220; display: flex; flex-direction: column; justify-content: flex-end;
+      align-items: flex-end; overflow: hidden;
+    }
+    #expression { color: #94a3b8; font-size: 18px; min-height: 25px; word-break: break-all; }
+    #result { font-size: clamp(32px, 10vw, 44px); font-weight: 700; word-break: break-all; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+    button {
+      border: 0; border-radius: 17px; min-height: 66px; font-size: 24px; font-weight: 600;
+      color: white; background: #273449; cursor: pointer; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active { transform: scale(.96); filter: brightness(1.2); }
+    .utility { background: #475569; }
+    .operator { background: #f59e0b; color: #111827; }
+    .equal { background: #22c55e; color: #052e16; }
+    .zero { grid-column: span 2; }
+    .hint { text-align: center; color: #94a3b8; font-size: 12px; margin: 17px 0 0; }
+  </style>
+</head>
+<body>
+  <main class="calculator">
+    <h1>Simple Calculator</h1>
+    <section class="display" aria-live="polite">
+      <div id="expression"></div>
+      <div id="result">0</div>
+    </section>
+    <section class="keys">
+      <button class="utility" data-action="clear">AC</button>
+      <button class="utility" data-action="delete">⌫</button>
+      <button class="utility" data-action="percent">%</button>
+      <button class="operator" data-value="÷">÷</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="operator" data-value="×">×</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="operator" data-value="−">−</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="operator" data-value="+">+</button>
+
+      <button class="utility" data-action="sign">+/−</button>
+      <button class="zero" data-value="0">0</button>
+      <button data-value=".">.</button>
+      <button class="equal" data-action="equals">=</button>
+    </section>
+    <p class="hint">मोबाइल पर उपयोग के लिए सरल कैलकुलेटर</p>
+  </main>
+
+  <script>
+    const resultEl = document.getElementById('result');
+    const expressionEl = document.getElementById('expression');
+    let current = '0';
+    let previous = null;
+    let operator = null;
+    let resetNext = false;
+
+    function show() {
+      resultEl.textContent = current;
+      expressionEl.textContent = previous !== null && operator ? `${previous} ${operator}` : '';
+    }
+    function inputNumber(value) {
+      if (resetNext) { current = value === '.' ? '0.' : value; resetNext = false; }
+      else if (value === '.') { if (!current.includes('.')) current += '.'; }
+      else { current = current === '0' ? value : current + value; }
+      show();
+    }
+    function calculate() {
+      if (previous === null || !operator) return;
+      const a = Number(previous), b = Number(current);
+      let answer;
+      if (operator === '+') answer = a + b;
+      if (operator === '−') answer = a - b;
+      if (operator === '×') answer = a * b;
+      if (operator === '÷') {
+        if (b === 0) { current = 'शून्य से भाग संभव नहीं'; previous = null; operator = null; resetNext = true; show(); return; }
+        answer = a / b;
+      }
+      current = String(Number(answer.toPrecision(12)));
+      previous = null; operator = null; resetNext = true;
+      show();
+    }
+    function chooseOperator(nextOperator) {
+      if (current === 'शून्य से भाग संभव नहीं') return;
+      if (operator && !resetNext) calculate();
+      previous = current; operator = nextOperator; resetNext = true; show();
+    }
+    function clearAll() { current = '0'; previous = null; operator = null; resetNext = false; show(); }
+    function deleteLast() {
+      if (resetNext || current === 'शून्य से भाग संभव नहीं') { current = '0'; resetNext = false; }
+      else current = current.length > 1 ? current.slice(0, -1) : '0';
+      show();
+    }
+    function percent() { if (!isNaN(Number(current))) { current = String(Number(current) / 100); show(); } }
+    function toggleSign() { if (!isNaN(Number(current)) && Number(current) !== 0) { current = String(-Number(current)); show(); } }
+
+    document.querySelector('.keys').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const value = button.dataset.value;
+      const action = button.dataset.action;
+      if (value !== undefined) {
+        if (['+', '−', '×', '÷'].includes(value)) chooseOperator(value);
+        else inputNumber(value);
+      } else if (action === 'clear') clearAll();
+      else if (action === 'delete') deleteLast();
+      else if (action === 'percent') percent();
+      else if (action === 'sign') toggleSign();
+      else if (action === 'equals') calculate();
+    });
+    show();
+  </script>
+</body>
+</html>
